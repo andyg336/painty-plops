@@ -1,22 +1,44 @@
 const DRIVE_THUMB_PREFIX = "https://drive.google.com/thumbnail?id=";
 const DRIVE_THUMB_SUFFIX = "&sz=w1000";
 const DRIVE_FULL_PREFIX = "https://drive.google.com/uc?export=view&id=";
-const PRE_FILLED_URL = "https://docs.google.com/forms/d/e/1FAIpQLSebjaGAgXt849SYB6i7P3Gfr8BBVBdVhIxwUB6QPB2WeD_7OQ/viewform?usp=pp_url&entry.2005530914="
-const SHEET_URL =  "https://docs.google.com/spreadsheets/d/e/2PACX-1vQFI96vUXIohOBWhssASlKEUjj-1mDOy9sSWphIpQexZn8KoaRtlEDKq2PcDUFCK5TRuJETb5D6ZlMy/pub?output=csv";
 
 const voteCounts = {};
 
-Promise.all([
-  fetch("./entries.json").then(res => res.json()),
-  fetch(SHEET_URL).then(res => res.text())
-]).then(([entries, csvText]) => {
-  parseResultsCSV(csvText);
-  // shuffle(entries);
-  renderEntries(entries);
-})
-.catch(err => {
-  console.error("Failed to load data:", err);
-});
+const galleryStatus = document.getElementById("gallery-status");
+const submissionLink = document.getElementById("submission-link");
+submissionLink.href = COMPETITION.submissionUrl;
+submissionLink.hidden = COMPETITION.phase !== "submissions";
+document.title = `Painty Plops ${COMPETITION.year}`;
+document.querySelector("h1").textContent = document.title;
+document.getElementById("competition-status").textContent = {
+  submissions: "Submit your entry using the form below. Voting will open later.",
+  voting: "Voting is open! Expand an entry to see its photos, then cast your vote.",
+  results: "Voting is now closed. Thanks to everyone who took part!",
+}[COMPETITION.phase];
+
+loadEntries();
+
+async function loadEntries() {
+  try {
+    if (COMPETITION.phase === "voting" && !COMPETITION.votingUrlPrefix) {
+      throw new Error("Set votingUrlPrefix in config.js before opening voting.");
+    }
+    const response = await fetch(COMPETITION.entriesUrl);
+    if (!response.ok) throw new Error(`Entries request failed: ${response.status}`);
+    const entries = await response.json();
+    if (COMPETITION.phase === "results") {
+      if (!COMPETITION.resultsCsvUrl) throw new Error("Set resultsCsvUrl in config.js before showing results.");
+      const results = await fetch(COMPETITION.resultsCsvUrl);
+      if (!results.ok) throw new Error(`Results request failed: ${results.status}`);
+      parseResultsCSV(await results.text());
+    }
+    renderEntries(entries);
+    galleryStatus.textContent = entries.length ? "" : "No entries to show yet. Check back soon!";
+  } catch (err) {
+    console.error("Failed to load data:", err);
+    galleryStatus.textContent = "Unable to load the gallery. Please try again later.";
+  }
+}
 
 function parseResultsCSV(csvText) {
   const rows = csvText.trim().split("\n").map(r => r.split(","));
@@ -29,7 +51,7 @@ function processResults(rows) {
 
   data.forEach(row => {
     if(row[0] == "Timestamp") return;
-    const entryId = row[2].replace("\r", "").replace("Entry ", "");
+    const entryId = (row[2] || "").trim().replace(/^Entry /, "");
     if (!entryId) return;
 
     voteCounts[entryId] = (voteCounts[entryId] || 0) + 1;
@@ -51,17 +73,21 @@ function renderEntries(entries) {
     imageRow.className = "images";
     // Shuffle images per entry
     const shuffledImages = [...entry.images];
+    let previewElement;
     // Shuffle isn't actually the best, disable for now
     // shuffle(shuffledImages);
 
     if (entry.preview) {
       // Gif Preview
-      previewElement = createGifWithPreview(shuffledImages[0], entry.preview,  "300px");
+      previewElement = createGifWithPreview(shuffledImages[0] || entry.preview, entry.preview, "300px");
 
-    } else {
+    } else if (shuffledImages.length) {
       // IMAGE PREVIEW
       previewElement = document.createElement("img");
       previewElement.src = DRIVE_THUMB_PREFIX + shuffledImages[0] + DRIVE_THUMB_SUFFIX;
+    } else {
+      previewElement = document.createElement("p");
+      previewElement.textContent = "Photos coming soon.";
     }
 
     previewElement.loading = "lazy";
@@ -104,26 +130,29 @@ function renderEntries(entries) {
     entryDiv.appendChild(imageRow);
     container.appendChild(entryDiv);
 
-    // Add Vote button below images
-    // const voteButton = document.createElement("a");
-    // voteButton.href = PRE_FILLED_URL + "Entry+" + entry.id;
-    // voteButton.target = "_blank";
-    // voteButton.rel = "noopener noreferrer";
-    // voteButton.textContent = "Vote!";
-    // voteButton.style.display = "inline-block";
-    // voteButton.style.marginTop = "10px";
-    // voteButton.style.padding = "8px 16px";
-    // voteButton.style.backgroundColor = "#186129ff";
-    // voteButton.style.color = "#fff";
-    // voteButton.style.borderRadius = "2px";
-    // voteButton.style.textDecoration = "none";
-    // voteButton.style.fontWeight = "bold";
-
-    // entryDiv.appendChild(voteButton);
-    const resultsString = document.createElement("p");
-    const voteCount = voteCounts[parseInt(entry.id)] || 0;
-    resultsString.textContent = `${getNiceName(entry.name)}, ${voteCount} Votes`;
-    entryDiv.appendChild(resultsString);
+    if (entry.video) {
+      const videoLink = document.createElement("a");
+      videoLink.href = `https://drive.google.com/file/d/${entry.video}/view`;
+      videoLink.target = "_blank";
+      videoLink.rel = "noopener noreferrer";
+      videoLink.textContent = "Watch video";
+      entryDiv.appendChild(videoLink);
+    }
+    if (COMPETITION.phase === "voting") {
+      const voteButton = document.createElement("a");
+      voteButton.href = COMPETITION.votingUrlPrefix + encodeURIComponent("Entry " + entry.id);
+      voteButton.target = "_blank";
+      voteButton.rel = "noopener noreferrer";
+      voteButton.textContent = "Vote!";
+      voteButton.className = "vote-button";
+      entryDiv.appendChild(voteButton);
+    }
+    if (COMPETITION.phase === "results") {
+      const resultsString = document.createElement("p");
+      const voteCount = voteCounts[entry.id] || 0;
+      resultsString.textContent = `${getNiceName(entry.name)}, ${voteCount} Votes`;
+      entryDiv.appendChild(resultsString);
+    }
   });
 }
 
