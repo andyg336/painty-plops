@@ -2,10 +2,10 @@
 
 A static gallery, voting and results site for our hobby group's painting competition.
 
-- Main site / 2026: [andyg336.github.io/plops-25/](https://andyg336.github.io/plops-25/)
-- 2025 archive: [andyg336.github.io/plops-25/2025/](https://andyg336.github.io/plops-25/2025/)
+- Main site / 2026: [andyg336.github.io/painty-plops/](https://andyg336.github.io/painty-plops/)
+- 2025 archive: [andyg336.github.io/painty-plops/2025/](https://andyg336.github.io/painty-plops/2025/)
 
-The Pages address follows the existing GitHub repository name, so it still contains `plops-25`. There is no need to rename the repository each year. The address is derived from the repository remote; its live deployment has not been verified from this environment. The 2026 page and archive path will be available after these changes are published.
+The Pages address follows the repository name, `painty-plops`, which can stay the same each year. Its live deployment has not been verified from this environment. The 2026 page and archive path will be available after these changes are published.
 
 ## 2026 setup
 
