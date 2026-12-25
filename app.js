@@ -122,8 +122,12 @@ function renderEntries(entries) {
 
     imageRow.appendChild(hiddenContainer);
 
-    // Toggle expand/collapse with smooth animation
+    // Keep one entry expanded, while allowing the current preview to close.
     previewElement.addEventListener("click", () => {
+      const openPreview = container.querySelector(".hidden-images.show");
+      if (openPreview && openPreview !== hiddenContainer) {
+        openPreview.classList.remove("show");
+      }
       hiddenContainer.classList.toggle("show");
     });
 
