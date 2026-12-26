@@ -2,7 +2,7 @@
 const COMPETITION = {
   year: 2026,
   // "submissions", "voting", or "results".
-  phase: "submissions",
+  phase: "voting",
   entriesUrl: "./entries.json",
   submissionUrl: "https://docs.google.com/forms/d/e/1FAIpQLSeVY518ohI4yi140je-RCzBGa_YS5FZNw5oAXFy7t4G5ul0bw/viewform",
   // Create a separate voting form. Paste its pre-filled URL up to the answer
